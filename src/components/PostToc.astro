@@ -57,7 +57,7 @@ const items = Astro.props.headings.filter((heading) => heading.slug && heading.t
     if (!toc || !scroller) {
       return
     }
-    const links = [...toc.querySelectorAll('a')]
+    const links = Array.from(toc.querySelectorAll('a'))
     const line = scroller.getBoundingClientRect().top + 36
     let current: HTMLAnchorElement | null = null
     for (const link of links) {
