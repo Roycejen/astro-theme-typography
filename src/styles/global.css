@@ -2,16 +2,286 @@
   --uno-colors-primary: theme('colors.primary');
   --uno-colors-background: theme('colors.background');
   --uno-fonts-ui: theme('fontFamily.ui');
-  --uno-colors-shadow: theme('colors.shadow');
 }
 html {
   --at-apply: antialiased;
-  --at-apply: 'bg-background c-primary font-ui text-shadow-color-shadow';
+  --at-apply: 'bg-background c-primary font-ui';
 
-  text-shadow: 1px 1px 1px var(--uno-colors-shadow);
+  /* 方格底纹。阴影色带透明度时主题变量不会输出，这里直接写透明度 */
+  --grid-line: rgb(0 0 0 / 4%);
+  text-shadow: 1px 1px 1px var(--grid-line);
+  background-image: linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
   background-size: 7px 7px;
-  background-image: linear-gradient(to right, var(--uno-colors-shadow) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--uno-colors-shadow) 1px, transparent 1px);
+}
+
+html.dark {
+  --grid-line: rgb(255 255 255 / 4%);
+}
+
+/* 目录贴在页面最左边的空白里，不占正文栏，正文宽度跟没有目录时一样。 */
+.post-toc-aside {
+  margin-bottom: 1.75rem;
+}
+
+@media (min-width: 1440px) {
+  main:has(.post-with-toc) {
+    min-height: 0;
+    overflow: visible;
+  }
+
+  .post-with-toc {
+    height: 100%;
+    min-height: 0;
+  }
+
+  .post-with-toc-body {
+    height: 100%;
+    overflow-y: auto;
+  }
+
+  .post-toc-aside {
+    position: absolute;
+    z-index: 2;
+    top: 5rem;
+    bottom: 2rem;
+    margin: 0;
+    overflow-y: auto;
+    /* main 带位移，绝对定位相对正文栏，再挪到视口最左边 */
+    left: calc(1.25rem - (100vw - 1200px) / 2 - 5rem);
+    width: min(15rem, calc((100vw - 1200px) / 2 + 5rem - 2.5rem));
+  }
+}
+
+.post-toc {
+  font-size: 0.82rem;
+  line-height: 1.55;
+}
+
+.post-toc-label {
+  margin-bottom: 0.65em;
+  padding-top: 0.35em;
+  border-top: 1.5px solid var(--uno-colors-primary);
+  font-size: 0.75rem;
+  letter-spacing: 0.14em;
+}
+
+.post-toc ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.post-toc a {
+  display: block;
+  padding: 0.18em 0 0.18em 0.55em;
+  border-left: 1.5px solid transparent;
+  color: color-mix(in srgb, var(--uno-colors-primary) 72%, transparent);
+  text-decoration: none;
+}
+
+.post-toc a[data-depth='2'] {
+  margin-left: 0.85em;
+}
+
+.post-toc a[data-depth='3'] {
+  margin-left: 1.7em;
+}
+
+.post-toc a[data-depth='4'],
+.post-toc a[data-depth='5'],
+.post-toc a[data-depth='6'] {
+  margin-left: 2.55em;
+}
+
+.post-toc a[aria-current='true'] {
+  border-left-color: var(--uno-colors-primary);
+  color: var(--uno-colors-primary);
+  font-weight: 650;
+}
+
+/*
+ * 段首缩进跟原稿走：只有带 typo-indent 的段落才缩进两个字。
+ * 顶格写的段落保持顶格。
+ */
+.prose p.typo-indent {
+  text-indent: 2em;
+}
+
+.prose p.typo-indent:has(> img:only-child),
+.prose p.typo-indent:has(> picture:only-child),
+.prose p.typo-indent:has(> a:only-child > img:only-child),
+.prose p.typo-indent:has(> .katex-display:only-child) {
+  text-indent: 0;
+}
+
+/* 引用和正文分开：左边色条加一层浅底，中文不用斜体 */
+.prose blockquote {
+  font-style: normal;
+  font-weight: 400;
+  border-left: 3px solid color-mix(in srgb, var(--uno-colors-primary) 55%, var(--uno-colors-background));
+  background-color: color-mix(in srgb, var(--uno-colors-primary) 6%, var(--uno-colors-background));
+  padding: 0.7em 1em 0.7em 1.05em;
+  margin-left: 0;
+  margin-right: 0;
+}
+
+.prose blockquote p {
+  margin-top: 0.35em;
+  margin-bottom: 0.35em;
+}
+
+.prose blockquote > :first-child {
+  margin-top: 0;
+}
+
+.prose blockquote > :last-child {
+  margin-bottom: 0;
+}
+
+/*
+ * 书版表格：只画横线。表头上下和表格底部用重线，行间用细线，不画竖线。
+ */
+.prose {
+  --table-rule: #e4e8ee;
+  --table-rule-strong: #2e405b;
+}
+
+html.dark .prose {
+  --table-rule: #3a3a3a;
+  --table-rule-strong: #e4e4e4;
+}
+
+.prose .table-wrap {
+  overflow-x: auto;
+  margin: 1.75em 0 2em;
+}
+
+.prose table {
+  width: 100%;
+  margin: 0;
+  border-collapse: collapse;
+  border: 0;
+  font-size: 0.95em;
+  line-height: 1.7;
+  background: transparent;
+}
+
+.prose th,
+.prose td {
+  border: 0;
+  border-bottom: 1px solid var(--table-rule);
+  padding: 0.72em 1.35em 0.72em 0;
+  vertical-align: top;
+  text-align: start;
+  background: transparent;
+}
+
+.prose thead th {
+  border-top: 1.5px solid var(--table-rule-strong);
+  border-bottom: 1.5px solid var(--table-rule-strong);
+  padding-top: 0.5em;
+  padding-bottom: 0.5em;
+  font-weight: 650;
+  background: transparent;
+  white-space: nowrap;
+}
+
+.prose tbody tr:last-child td {
+  border-bottom: 1.5px solid var(--table-rule-strong);
+}
+
+.prose th[align='center'],
+.prose td[align='center'] {
+  text-align: center;
+}
+
+.prose th[align='right'],
+.prose td[align='right'] {
+  text-align: right;
+}
+
+/*
+ * 代码块仍是浅纸底，关键字、字符串、函数用更鲜明的颜色，避免和正文糊成一片。
+ * 变量名来自 Astro 的 css-variables 主题。
+ */
+.prose pre.astro-code {
+  --astro-code-foreground: #243044;
+  --astro-code-background: #fbfcfe;
+  --astro-code-token-comment: #8b97a8;
+  --astro-code-token-keyword: #e11d48;
+  --astro-code-token-string: #059669;
+  --astro-code-token-string-expression: #0d9488;
+  --astro-code-token-constant: #d97706;
+  --astro-code-token-function: #2563eb;
+  --astro-code-token-parameter: #7c3aed;
+  --astro-code-token-punctuation: #64748b;
+  --astro-code-token-link: #2563eb;
+  --astro-code-token-inserted: #059669;
+  --astro-code-token-deleted: #e11d48;
+  --astro-code-token-changed: #d97706;
+
+  margin: 1.5em 0;
+  padding: 2.15em 1.15em 1.05em;
+  border: 1px solid var(--table-rule);
+  border-radius: 0;
+  box-shadow: none;
+  position: relative;
+  font-size: 0.88em;
+  line-height: 1.7;
+}
+
+html.dark .prose pre.astro-code {
+  --astro-code-foreground: #f4f1ec;
+  --astro-code-background: #2c2b2b;
+  --astro-code-token-comment: #a39e98;
+  --astro-code-token-keyword: #ff7a93;
+  --astro-code-token-string: #3ddc97;
+  --astro-code-token-string-expression: #2ee0c5;
+  --astro-code-token-constant: #ffb020;
+  --astro-code-token-function: #6cb6ff;
+  --astro-code-token-parameter: #c4b5fd;
+  --astro-code-token-punctuation: #c4bfba;
+  --astro-code-token-link: #6cb6ff;
+  --astro-code-token-inserted: #3ddc97;
+  --astro-code-token-deleted: #ff7a93;
+  --astro-code-token-changed: #ffb020;
+  --table-rule: #3a3a3a;
+}
+
+.prose pre.astro-code::before {
+  content: attr(data-language);
+  position: absolute;
+  top: 0.55em;
+  left: 1.15em;
+  font-family: var(--uno-fonts-ui);
+  font-size: 0.75em;
+  letter-spacing: 0.04em;
+  color: color-mix(in srgb, var(--astro-code-foreground) 55%, transparent);
+}
+
+.prose pre.astro-code code {
+  white-space: pre-wrap;
+  word-wrap: break-word;
+}
+
+.prose pre.astro-code[data-language='plaintext'] {
+  padding-top: 1.05em;
+}
+
+.prose pre.astro-code[data-language='plaintext']::before {
+  content: none;
+}
+
+.prose .katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+/* 暗色模式下行内代码不用浅色底 */
+html.dark .prose :where(:not(pre):not(a) > code) {
+  color: #ffb3c0;
+  background-color: #3f2c31;
 }
 
 :where(a):not(.not-underline-hover) {

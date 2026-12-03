@@ -1,0 +1,98 @@
+---
+interface Heading {
+  depth: number
+  slug: string
+  text: string
+}
+
+interface Props {
+  headings: Heading[]
+}
+
+const items = Astro.props.headings.filter((heading) => heading.slug && heading.text.trim())
+---
+
+<nav class="post-toc not-prose" aria-label="目录">
+  <div class="post-toc-label">目录</div>
+  <ol>
+    {
+      items.map((item) => (
+        <li>
+          <a class="not-underline-hover" href={`#${item.slug}`} data-depth={item.depth}>
+            {item.text}
+          </a>
+        </li>
+      ))
+    }
+  </ol>
+</nav>
+
+<script>
+  function articleScroller() {
+    const nested = document.querySelector('.post-with-toc-body')
+    if (nested instanceof HTMLElement) {
+      const overflow = getComputedStyle(nested).overflowY
+      if (overflow === 'auto' || overflow === 'scroll') {
+        return nested
+      }
+    }
+    const main = document.querySelector('main')
+    return main instanceof HTMLElement ? main : null
+  }
+
+  function scrollToHeading(hash: string) {
+    const id = decodeURIComponent(hash.replace(/^#/, ''))
+    const target = id ? document.getElementById(id) : null
+    const scroller = articleScroller()
+    if (!target || !scroller) {
+      return
+    }
+    const top = target.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop
+    scroller.scrollTo({ top: Math.max(0, top - 28) })
+  }
+
+  function markCurrent() {
+    const toc = document.querySelector('.post-toc')
+    const scroller = articleScroller()
+    if (!toc || !scroller) {
+      return
+    }
+    const links = [...toc.querySelectorAll('a')]
+    const line = scroller.getBoundingClientRect().top + 36
+    let current: HTMLAnchorElement | null = null
+    for (const link of links) {
+      if (!(link instanceof HTMLAnchorElement) || !link.hash) {
+        continue
+      }
+      const id = decodeURIComponent(link.hash.slice(1))
+      const heading = document.getElementById(id)
+      if (heading && heading.getBoundingClientRect().top <= line) {
+        current = link
+      }
+    }
+    for (const link of links) link.removeAttribute('aria-current')
+    current?.setAttribute('aria-current', 'true')
+  }
+
+  if (!document.documentElement.dataset.tocBound) {
+    document.documentElement.dataset.tocBound = '1'
+    document.addEventListener('click', (event) => {
+      const link = (event.target as Element | null)?.closest('.post-toc a')
+      if (!(link instanceof HTMLAnchorElement)) {
+        return
+      }
+      const href = link.getAttribute('href')
+      if (!href?.startsWith('#')) {
+        return
+      }
+      event.preventDefault()
+      history.pushState(null, '', href)
+      scrollToHeading(href)
+      markCurrent()
+    })
+    document.addEventListener('scroll', () => markCurrent(), true)
+    document.addEventListener('swup:page:view', () => markCurrent())
+  }
+
+  markCurrent()
+</script>

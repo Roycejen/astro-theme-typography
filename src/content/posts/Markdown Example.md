@@ -131,6 +131,32 @@ we can use 3 backticks ``` in new line and write snippet and close with 3 backti
 </html>
 ```
 
+
+
+```c++
+#include "events/WeaponFiredEvent.hpp"
+
+#include "events/EventWireCommon.hpp"
+
+udp_simlink::wire::EventRecord BuildWeaponFiredEvent(
+   const double aSimTime,
+   const WsfWeaponEngagement* aEngagementPtr,
+   const WsfTrack* aTargetTrackPtr)
+{
+   udp_simlink::wire::Buffer body;
+   udp_simlink::events::WriteSchemaHeader(body);
+   udp_simlink::events::WriteEngagementCore(body, aEngagementPtr, aSimTime);
+   (void)aTargetTrackPtr;
+
+   udp_simlink::wire::EventRecord record;
+   record.type    = udp_simlink::wire::EventType::WeaponFired;
+   record.simTime = aSimTime;
+   record.body    = body.data();
+   return record;
+}
+
+```
+
 ## List Types
 
 ### Ordered List

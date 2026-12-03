@@ -7,6 +7,9 @@ import rehypeKatex from 'rehype-katex'
 import remarkMath from 'remark-math'
 import UnoCSS from 'unocss/astro'
 import devtoolsJson from 'vite-plugin-devtools-json'
+import { rehypeTableWrap } from './src/plugins/rehype-table-wrap'
+import { remarkCjkIndent } from './src/plugins/remark-cjk-indent'
+import { remarkStripToc } from './src/plugins/remark-strip-toc'
 
 // https://astro.build/config
 export default defineConfig({
@@ -22,13 +25,17 @@ export default defineConfig({
   },
   markdown: {
     remarkPlugins: [
+      remarkStripToc,
+      remarkCjkIndent,
       remarkMath,
     ],
     rehypePlugins: [
+      rehypeTableWrap,
       rehypeKatex,
     ],
     shikiConfig: {
-      theme: 'dracula',
+      // 颜色在 global.css 里定义，跟正文同一套墨水色
+      theme: 'css-variables',
       wrap: true,
     },
   },

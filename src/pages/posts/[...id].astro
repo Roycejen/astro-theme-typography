@@ -2,9 +2,11 @@
 import type { GetStaticPaths, InferGetStaticPropsType } from 'astro'
 import Comments from '~/components/Comments.astro'
 import Pagination from '~/components/Pagination.astro'
+import PostToc from '~/components/PostToc.astro'
 import SiteSeo from '~/components/SiteSeo.astro'
 import LayoutDefault from '~/layouts/LayoutDefault.astro'
 import LayoutPost from '~/layouts/LayoutPost.astro'
+import { markdownHasToc } from '~/plugins/remark-strip-toc'
 import { getPosts } from '~/utils'
 import { render } from 'astro:content'
 
@@ -24,7 +26,8 @@ export const getStaticPaths = (async () => {
 type Props = InferGetStaticPropsType<typeof getStaticPaths>
 
 const { entry, prev, next } = Astro.props
-const { Content } = await render(entry)
+const { Content, headings } = await render(entry)
+const showToc = markdownHasToc(entry.body ?? '') && headings.length > 0
 const { translate: t } = Astro.locals
 
 function getUrl(id: string) {
@@ -35,21 +38,32 @@ function getUrl(id: string) {
 <LayoutDefault>
   <SiteSeo slot="seo" title={entry.data.title} desc={entry.data.description} banner={entry.data.banner} />
 
-  <LayoutPost post={entry}>
-    <Content />
-  </LayoutPost>
+  <div class:list={[showToc && 'post-with-toc']}>
+    {
+      showToc && (
+        <aside class="post-toc-aside">
+          <PostToc headings={headings} />
+        </aside>
+      )
+    }
+    <div class:list={[showToc && 'post-with-toc-body scrollbar-hide']}>
+      <LayoutPost post={entry}>
+        <Content />
+      </LayoutPost>
 
-  <Pagination
-    showLeft={Boolean(prev)}
-    leftTitle={`${t('prev_post')}: ${prev?.data.title}`}
-    leftUrl={getUrl(prev?.id)}
-    showRight={Boolean(next)}
-    rightTitle={`${t('next_post')}: ${next?.data.title}`}
-    rightUrl={getUrl(next?.id)}
-    showPageCount={false}
-  />
-  <!-- BUG 这里使用 client:visible 会导致构建失败。ref: https://github.com/withastro/astro/issues/7329 -->
-  <Comments post={entry} />
+      <Pagination
+        showLeft={Boolean(prev)}
+        leftTitle={`${t('prev_post')}: ${prev?.data.title}`}
+        leftUrl={getUrl(prev?.id)}
+        showRight={Boolean(next)}
+        rightTitle={`${t('next_post')}: ${next?.data.title}`}
+        rightUrl={getUrl(next?.id)}
+        showPageCount={false}
+      />
+      <!-- BUG 这里使用 client:visible 会导致构建失败。ref: https://github.com/withastro/astro/issues/7329 -->
+      <Comments post={entry} />
+    </div>
+  </div>
 </LayoutDefault>
 
 <script>
@@ -65,9 +79,9 @@ function getUrl(id: string) {
   })
 
   const codeBlocks = Array.from(document.querySelectorAll('pre')).filter(
-    pre => pre.dataset.language !== 'mermaid' && !pre.querySelector('code.language-mermaid'),
+    (pre) => pre.dataset.language !== 'mermaid' && !pre.querySelector('code.language-mermaid'),
   )
-  const icon = "<div class='i-mdi-content-copy icon text-white'></div>"
+  const icon = "<div class='i-mdi-content-copy icon'></div>"
   for (const codeBlock of codeBlocks) {
     const wrapper = document.createElement('div')
     wrapper.className = 'code-container'
@@ -91,17 +105,20 @@ function getUrl(id: string) {
   }
   .clipboard-copy {
     position: absolute;
-    top: 0.5rem;
-    right: 0.5rem;
+    top: 0.45rem;
+    right: 0.45rem;
     width: 1.75rem;
     height: 1.75rem;
     display: flex;
     justify-content: center;
     align-items: center;
     border-radius: 0.25rem;
+    color: var(--astro-code-foreground);
+    opacity: 0.45;
   }
 
   .clipboard-copy:hover {
-    background-color: #30363d;
+    opacity: 1;
+    background-color: color-mix(in srgb, var(--astro-code-foreground) 8%, transparent);
   }
 </style>

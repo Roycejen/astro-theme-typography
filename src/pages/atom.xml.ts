@@ -4,6 +4,7 @@ import rss from '@astrojs/rss'
 import MarkdownIt from 'markdown-it'
 import sanitizeHtml from 'sanitize-html'
 import { themeConfig } from '~/.config'
+import { normalizeMarkdownIndent } from '~/plugins/remark-cjk-indent'
 import { getPosts } from '~/utils'
 
 const parser = new MarkdownIt()
@@ -51,5 +52,5 @@ function getPostContent(post: Post) {
   const isFullText = themeConfig.rss.fullText
   if (!isFullText)
     return post.data.description
-  return sanitizeHtml(parser.render(post.body || ''), { allowedTags })
+  return sanitizeHtml(parser.render(normalizeMarkdownIndent(post.body || '')), { allowedTags })
 }

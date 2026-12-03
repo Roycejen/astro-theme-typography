@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import presetAttributify from '@unocss/preset-attributify'
 import transformerDirectives from '@unocss/transformer-directives'
 import {
@@ -11,6 +13,14 @@ import presetTheme from 'unocss-preset-theme'
 import { themeConfig } from './src/.config'
 
 const { colorsDark, colorsLight, fonts } = themeConfig.appearance
+const require = createRequire(import.meta.url)
+let mdiIcons
+
+/** Cursor 会设置 VSCODE_CWD，UnoCSS 因此不走本地图标目录，这里直接读图标集 */
+function loadMdiIcons() {
+  mdiIcons ??= JSON.parse(readFileSync(require.resolve('@iconify-json/mdi/icons.json'), 'utf8'))
+  return mdiIcons
+}
 
 const cssExtend = {
   ':root': {
@@ -57,7 +67,13 @@ export default defineConfig({
     presetWind3(),
     presetTypography({ cssExtend }),
     presetAttributify(),
-    presetIcons({ scale: 1.2, warn: true }),
+    presetIcons({
+      scale: 1.2,
+      warn: true,
+      collections: {
+        mdi: loadMdiIcons,
+      },
+    }),
     presetTheme ({
       theme: {
         dark: {
@@ -75,8 +91,10 @@ export default defineConfig({
     ['post-title', 'text-5 font-bold lh-7.5 m-0'],
   ],
   transformers: [transformerDirectives(), transformerVariantGroup()],
+  // 联系方式图标按 socialLinks 的名字收集，改配置后需要重新生成
   safelist: [
     ...themeConfig.site.socialLinks.map(social => `i-mdi-${social.name}`),
+    'i-mdi-email',
     'i-mdi-content-copy',
     'i-mdi-check',
   ],

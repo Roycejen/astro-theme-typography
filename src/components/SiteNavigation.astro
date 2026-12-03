@@ -19,10 +19,16 @@ const { translate: t } = Astro.locals
   </ul>
   <ul flex="~ row gap-1 justify-center">
     {
-      socialLinks.map(({ href, name }) => (
+      socialLinks.map(({ href, name, title }) => (
         <li>
-          <a href={href} target="_blank" title={name} class="not-underline-hover inline-flex items-center">
-            <span class:list={[`i-mdi-${name}`, 'w-6 h-6']}>{name}</span>
+          <a
+            href={href}
+            target="_blank"
+            title={title ?? name}
+            aria-label={title ?? name}
+            class="not-underline-hover inline-flex items-center"
+          >
+            <span class:list={[`i-mdi-${name}`, 'inline-block w-6 h-6']} />
           </a>
         </li>
       ))
